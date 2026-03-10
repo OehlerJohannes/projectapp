@@ -1,0 +1,34 @@
+[package]
+name = "apx-mcp"
+version = "0.3.8"
+edition.workspace = true
+rust-version.workspace = true
+description.workspace = true
+repository.workspace = true
+license.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+apx-common.workspace = true
+apx-core = { path = "../core" , version = "0.3.8" }
+apx-databricks-sdk.workspace = true
+apx-db.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+schemars.workspace = true
+rmcp.workspace = true
+
+[dev-dependencies]
+apx-cli = { path = "../cli", version = "0.3.8" }
+apx-core = { path = "../core", version = "0.3.8" }
+rmcp = { version = "0.15", features = ["server", "transport-io", "schemars", "client"] }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+tempfile = { workspace = true }

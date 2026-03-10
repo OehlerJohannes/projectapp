@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    // Language & libs
+    "lib": ["ESNext", "DOM"],
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleDetection": "force",
+    "jsx": "react-jsx",
+    // Bundler-friendly
+    "moduleResolution": "Bundler",
+    "verbatimModuleSyntax": true,
+    // Emission (we'll call tsc with --emitDeclarationOnly)
+    "declaration": true,
+    "declarationMap": true,
+    "emitDeclarationOnly": false,
+    // Best practices
+    "strict": true,
+    "skipLibCheck": true,
+    "noFallthroughCasesInSwitch": true,
+    // Optional stricter flags
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noPropertyAccessFromIndexSignature": false
+  },
+  "include": ["src/apx/**/*.ts"]
+}

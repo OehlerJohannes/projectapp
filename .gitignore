@@ -1,0 +1,60 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+
+wheels/
+*.egg-info
+
+.plans
+
+# Virtual environments
+.venv
+src/apx/_version.py
+
+sample/
+.ruff_cache/
+
+node_modules/
+
+# mac
+.DS_Store
+
+dist/
+
+.mypy_cache/
+
+# coverage
+.coverage
+coverage.xml
+htmlcov/
+*.coverage
+.coverage*  
+
+# pytest
+.pytest_cache/
+.apx/
+!src/apx/templates/base/.apx/
+src/apx/templates/base/.apx/*
+!src/apx/templates/base/.apx/plugin.ts
+src/apx/binaries/*
+
+experiments/
+target/
+
+# Claude addon build artifacts (copied by build.rs)
+src/apx/templates/addons/claude/.claude/
+src/apx/templates/addons/claude/hooks/
+
+*.so
+
+.bins/
+.uv-cache/
+
+.cursor/plans
+.claude/plans/
+.prompts/
+
+/assets/models
+.reports
+.pages

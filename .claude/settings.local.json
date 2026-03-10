@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git clone https://github.com/databricks-solutions/apx.git .)",
+      "Bash(git remote set-url origin git@github.com:OehlerJohannes/projectapp.git)",
+      "Bash(git init)",
+      "Bash(git remote add origin git@github.com:OehlerJohannes/projectapp.git)",
+      "Bash(git fetch origin)",
+      "Bash(git push -u origin main)",
+      "Bash(git checkout --orphan clean-main)",
+      "Bash(git add -A)",
+      "Bash(git commit -m \"Initial commit: copy from databricks-solutions/apx\")"
+    ]
+  }
+}

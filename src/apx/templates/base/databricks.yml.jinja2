@@ -1,0 +1,22 @@
+bundle:
+  name: {{app_name}}
+
+sync:
+  include:
+    - .build
+
+artifacts:
+  default:
+    build: apx build
+
+resources:
+  apps:
+    {{app_name}}-app:
+      name: "{{app_name}}"
+      description: "{{app_name}} created with apx"
+      source_code_path: ./.build
+
+targets:
+  dev:
+    mode: development
+    default: true
