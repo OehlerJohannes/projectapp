@@ -1,0 +1,357 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ============================================================
+   SWISS INTERNATIONAL AIR LINES — DESIGN TOKENS
+   Aesthetic: Swiss International Typographic Style
+   (Minimalism, Grid-based, High Contrast, Sharp Corners)
+   ============================================================ */
+
+:root {
+  /* --- SWISS BRAND COLORS --- */
+  --swiss-red: #E60005;
+  --swiss-red-hover: #C50004;
+  --swiss-white: #FFFFFF;
+  --swiss-black: #1A1A1A;
+
+  /* --- SWISS NEUTRALS --- */
+  --swiss-gray-100: #F6F6F6;
+  --swiss-gray-200: #EEEEEE;
+  --swiss-gray-400: #CCCCCC;
+  --swiss-gray-600: #666666;
+
+  /* --- SWISS FUNCTIONAL --- */
+  --swiss-focus: #0076B6;
+  --swiss-error: #D0021B;
+  --swiss-success: #1B8632;
+
+  /* --- SWISS LAYOUT --- */
+  --swiss-gutter: 24px;
+  --swiss-container-max: 1280px;
+  --swiss-radius: 0px; /* Crucial: Swiss style uses sharp corners */
+
+  /* --- TAILWIND SEMANTIC TOKENS (Swiss-mapped) --- */
+  --background: oklch(1 0 0);               /* swiss-white */
+  --foreground: oklch(0.15 0 0);            /* swiss-black */
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.15 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.15 0 0);
+  --primary: oklch(0.53 0.245 27.33);       /* swiss-red #E60005 */
+  --primary-foreground: oklch(1 0 0);       /* white on red */
+  --secondary: oklch(0.965 0 0);            /* swiss-gray-100 */
+  --secondary-foreground: oklch(0.15 0 0);
+  --muted: oklch(0.965 0 0);
+  --muted-foreground: oklch(0.44 0 0);      /* swiss-gray-600 */
+  --accent: oklch(0.93 0 0);                /* swiss-gray-200 */
+  --accent-foreground: oklch(0.15 0 0);
+  --destructive: oklch(0.5 0.24 27.33);     /* swiss-error */
+  --destructive-foreground: oklch(1 0 0);
+  --border: oklch(0.933 0 0);               /* swiss-gray-200 */
+  --input: oklch(0.933 0 0);
+  --ring: oklch(0.15 0 0);
+  --chart-1: oklch(0.53 0.245 27.33);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --radius: 0px;                            /* Swiss: sharp corners always */
+  --sidebar: oklch(0.965 0 0);
+  --sidebar-foreground: oklch(0.15 0 0);
+  --sidebar-primary: oklch(0.53 0.245 27.33);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.933 0 0);
+  --sidebar-accent-foreground: oklch(0.15 0 0);
+  --sidebar-border: oklch(0.933 0 0);
+  --sidebar-ring: oklch(0.15 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.145 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.145 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.53 0.245 27.33);       /* swiss-red stays vivid in dark */
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.396 0.141 25.723);
+  --destructive-foreground: oklch(0.637 0.237 25.331);
+  --border: oklch(0.269 0 0);
+  --input: oklch(0.269 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.53 0.245 27.33);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(0.269 0 0);
+  --sidebar-ring: oklch(0.439 0 0);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Swiss brand colors as Tailwind utilities */
+  --color-swiss-red: var(--swiss-red);
+  --color-swiss-red-hover: var(--swiss-red-hover);
+  --color-swiss-gray-100: var(--swiss-gray-100);
+  --color-swiss-gray-200: var(--swiss-gray-200);
+  --color-swiss-gray-400: var(--swiss-gray-400);
+  --color-swiss-gray-600: var(--swiss-gray-600);
+  --color-swiss-focus: var(--swiss-focus);
+  --color-swiss-success: var(--swiss-success);
+  --color-swiss-error: var(--swiss-error);
+}
+
+/* --- BASE RESET & TYPOGRAPHY --- */
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4 {
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    margin-bottom: 1.5rem;
+  }
+
+  h1 { font-size: 3.5rem; }
+  h2 { font-size: 2.25rem; }
+  h3 { font-size: 1.5rem; }
+
+  p {
+    font-size: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  input:focus {
+    outline: 2px solid var(--swiss-black);
+    border-color: transparent;
+  }
+}
+
+/* --- SWISS COMPONENTS --- */
+@layer components {
+
+  /* Layout */
+  .swiss-container {
+    max-width: var(--swiss-container-max);
+    margin: 0 auto;
+    padding: 0 40px;
+  }
+
+  .swiss-grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: var(--swiss-gutter);
+  }
+
+  .section-padding {
+    padding: 80px 0;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 32px;
+    font-weight: 700;
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-radius: var(--swiss-radius);
+    transition: all 0.2s ease-in-out;
+    cursor: pointer;
+    border: none;
+    text-decoration: none;
+  }
+
+  .btn-primary {
+    background-color: var(--swiss-red);
+    color: var(--swiss-white);
+  }
+
+  .btn-primary:hover {
+    background-color: var(--swiss-red-hover);
+  }
+
+  .btn-secondary {
+    background-color: transparent;
+    border: 1px solid var(--swiss-gray-200);
+    color: var(--swiss-black);
+  }
+
+  .btn-secondary:hover {
+    background-color: var(--swiss-gray-100);
+    border-color: var(--swiss-black);
+  }
+
+  /* Form Inputs */
+  .input-group {
+    margin-bottom: 20px;
+  }
+
+  .input-group label {
+    display: block;
+    font-weight: 700;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .input-group input[type="text"],
+  .input-group input[type="email"],
+  .input-group select {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid var(--swiss-gray-200);
+    border-radius: var(--swiss-radius);
+    font-size: 1rem;
+    color: var(--swiss-black);
+    background-color: var(--swiss-white);
+  }
+
+  /* Cards */
+  .swiss-card {
+    background: var(--swiss-white);
+    border: 1px solid var(--swiss-gray-200);
+    padding: 24px;
+    transition: border-color 0.2s ease;
+  }
+
+  .swiss-card:hover {
+    border-color: var(--swiss-gray-400);
+  }
+
+  /* Navigation */
+  .swiss-nav {
+    height: 80px;
+    border-bottom: 1px solid var(--swiss-gray-200);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--swiss-white);
+  }
+
+  /* Typography helpers */
+  .text-secondary {
+    color: var(--swiss-gray-600);
+    font-size: 0.875rem;
+  }
+}
+
+/* --- ANIMATIONS --- */
+@layer utilities {
+  .fade-in {
+    animation: fadeIn 0.4s ease-out forwards;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* --- PRINT STYLES --- */
+@media print {
+  .swiss-nav,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: white !important;
+  }
+
+  @page {
+    margin: 1.5cm;
+  }
+
+  .print-title {
+    display: block !important;
+    font-size: 1.25rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+    color: #1A1A1A;
+  }
+
+  .print-subtitle {
+    display: block !important;
+    font-size: 0.75rem;
+    color: #666;
+    margin-bottom: 24px;
+  }
+}
+
+.print-title,
+.print-subtitle {
+  display: none;
+}

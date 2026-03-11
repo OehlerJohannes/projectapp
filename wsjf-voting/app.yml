@@ -1,0 +1,4 @@
+# NOTE: WebSockets require a single worker process.
+# Multiple workers would create isolated in-memory stores.
+# Phase 4 (Lakebase) removes this constraint for persistence.
+command: ["bash", "-c", "PYTHONPATH=src uvicorn wsjf_voting.backend.app:app --workers 1"]

@@ -1,0 +1,48 @@
+[project]
+name = "wsjf-voting"
+dynamic = ["version"]
+description = "Real-time WSJF prioritisation voting app"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.119.0",
+    "pydantic-settings>=2.11.0",
+    "uvicorn[standard]>=0.37.0",
+    "python-dotenv>=1.0.0",
+    "databricks-sdk>=0.74.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4.2",
+    "pytest-asyncio>=0.24.0",
+    "httpx>=0.28.1",
+    "websockets>=13.0",
+]
+
+[tool.apx.metadata]
+app-name = "wsjf-voting"
+app-slug = "wsjf_voting"
+app-entrypoint = "wsjf_voting.backend.app:app"
+api-prefix = "/api"
+metadata-path = "src/wsjf_voting/_metadata.py"
+
+[build-system]
+requires = ["hatchling", "uv-dynamic-versioning>=0.7.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+source = "uv-dynamic-versioning"
+
+[tool.uv-dynamic-versioning]
+vcs = "git"
+fallback-version = "0.0.0"
+
+[tool.hatch.build.hooks.version]
+path = "src/wsjf_voting/_version.py"
+template = '''
+version = "{version}"
+'''
+
+[tool.hatch.build]
+artifacts = ["src/wsjf_voting/__dist__", "src/wsjf_voting/_metadata.py"]
