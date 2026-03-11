@@ -7,22 +7,29 @@ import { ResultsPanel } from "@/components/ResultsPanel";
 import { LeaderboardTable } from "@/components/LeaderboardTable";
 import { DiscussionBoard } from "@/components/DiscussionBoard";
 import { FeedbackForm } from "@/components/FeedbackForm";
+import { HeatmapTable } from "@/components/HeatmapTable";
+import { PageFooter } from "@/components/PageFooter";
+import { SwissLogo } from "@/components/SwissLogo";
 
 export function VotingPage() {
     const { sessionId } = useParams({ from: "/session/$sessionId" });
     const search = useSearch({ from: "/session/$sessionId" });
     const participantName = (search as { name?: string }).name ?? "Anonymous";
 
-    const { connected, currentProject, phase, latestResult, allResults, discussionResults, sendVote, submitFeedback, session } =
-        useSession(sessionId, "participant", participantName);
+    const {
+        connected, currentProject, phase, latestResult, allResults,
+        discussionResults, sendVote, skipVote, submitFeedback, session, heatmapData,
+    } = useSession(sessionId, "participant", participantName);
 
     const [votes, setVotes] = useState<Partial<VotePayload>>({});
     const [submitted, setSubmitted] = useState(false);
+    const [skipped, setSkipped] = useState(false);
 
     // Reset vote state when project changes
     useEffect(() => {
         setVotes({});
         setSubmitted(false);
+        setSkipped(false);
     }, [currentProject?.id]);
 
     const allSelected =
@@ -41,6 +48,13 @@ export function VotingPage() {
         setSubmitted(true);
     }
 
+    function handleSkip() {
+        if (!currentProject) return;
+        skipVote(currentProject.id);
+        setSkipped(true);
+        setSubmitted(true);
+    }
+
     return (
         <div
             style={{
@@ -52,16 +66,12 @@ export function VotingPage() {
         >
             {/* Nav */}
             <nav className="swiss-nav" style={{ padding: "0 40px" }}>
-                <span
-                    style={{
-                        fontWeight: 700,
-                        fontSize: "1rem",
-                        letterSpacing: "0.1em",
-                        textTransform: "uppercase",
-                    }}
-                >
-                    Product Backlog Prioritization
-                </span>
+                <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
+                    <SwissLogo size={32} />
+                    <span style={{ fontWeight: 700, fontSize: "1rem", letterSpacing: "0.1em", textTransform: "uppercase" }}>
+                        Product Backlog Prioritization
+                    </span>
+                </div>
                 <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
                     <span className="text-secondary">{participantName}</span>
                     <div
@@ -69,9 +79,7 @@ export function VotingPage() {
                             width: "8px",
                             height: "8px",
                             borderRadius: "50%",
-                            background: connected
-                                ? "var(--swiss-success)"
-                                : "var(--swiss-gray-400)",
+                            background: connected ? "var(--swiss-success)" : "var(--swiss-gray-400)",
                         }}
                     />
                 </div>
@@ -86,19 +94,10 @@ export function VotingPage() {
                     width: "100%",
                 }}
             >
-                {/* Waiting for session to start */}
+                {/* Waiting */}
                 {phase === "waiting" && (
                     <div className="fade-in">
-                        <p
-                            style={{
-                                fontSize: "0.75rem",
-                                fontWeight: 700,
-                                textTransform: "uppercase",
-                                letterSpacing: "0.15em",
-                                color: "var(--swiss-red)",
-                                marginBottom: "16px",
-                            }}
-                        >
+                        <p style={{ fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.15em", color: "var(--swiss-red)", marginBottom: "16px" }}>
                             Connected
                         </p>
                         <h1 style={{ fontSize: "2.5rem", marginBottom: "16px" }}>
@@ -113,96 +112,73 @@ export function VotingPage() {
                 {/* Voting phase */}
                 {phase === "voting" && currentProject && (
                     <div className="fade-in">
-                        <ProjectCard
-                            project={currentProject}
-                            index={session?.project_index}
-                        />
+                        <ProjectCard project={currentProject} index={session?.project_index} />
 
                         {!submitted ? (
                             <div>
                                 <VoteButtons
                                     label="User / Business Value"
-                                    sublabel="How much value does this deliver to the customer?"
+                                    sublabel="How much value does this deliver to the customer? (1–8)"
                                     value={votes.business_value ?? null}
-                                    onChange={(v) =>
-                                        setVotes((p) => ({ ...p, business_value: v }))
-                                    }
+                                    onChange={(v) => setVotes((p) => ({ ...p, business_value: v }))}
                                 />
                                 <VoteButtons
                                     label="Time Criticality"
-                                    sublabel="What's the cost of delay?"
+                                    sublabel="What's the cost of delay? (1–8)"
                                     value={votes.time_criticality ?? null}
-                                    onChange={(v) =>
-                                        setVotes((p) => ({ ...p, time_criticality: v }))
-                                    }
+                                    onChange={(v) => setVotes((p) => ({ ...p, time_criticality: v }))}
                                 />
                                 <VoteButtons
                                     label="Risk Reduction / Opportunity Enablement"
-                                    sublabel="Does this prevent future risk or open new opportunities?"
+                                    sublabel="Does this prevent future risk or open new opportunities? (1–8)"
                                     value={votes.risk_reduction ?? null}
-                                    onChange={(v) =>
-                                        setVotes((p) => ({ ...p, risk_reduction: v }))
-                                    }
+                                    onChange={(v) => setVotes((p) => ({ ...p, risk_reduction: v }))}
                                 />
 
-                                <div
-                                    style={{
-                                        borderTop: "1px solid var(--swiss-gray-200)",
-                                        paddingTop: "24px",
-                                        marginTop: "8px",
-                                    }}
-                                >
+                                <div style={{ borderTop: "1px solid var(--swiss-gray-200)", paddingTop: "24px", marginTop: "8px", display: "flex", gap: "12px", flexWrap: "wrap" }}>
                                     <button
                                         className="btn btn-primary"
                                         onClick={handleSubmit}
                                         disabled={!allSelected}
-                                        style={{ minWidth: "200px" }}
+                                        style={{ minWidth: "160px" }}
                                     >
                                         Submit Vote
                                     </button>
-                                    {!allSelected && (
-                                        <p
-                                            className="text-secondary"
-                                            style={{ marginTop: "8px" }}
-                                        >
-                                            Select a value for each metric to continue.
-                                        </p>
-                                    )}
+                                    <button
+                                        className="btn btn-secondary"
+                                        onClick={handleSkip}
+                                        style={{ minWidth: "120px" }}
+                                        title="Skip this project — counted as submitted but excluded from average"
+                                    >
+                                        Skip Vote
+                                    </button>
                                 </div>
+                                {!allSelected && (
+                                    <p className="text-secondary" style={{ marginTop: "8px" }}>
+                                        Select a value for each metric, or skip if you have no opinion.
+                                    </p>
+                                )}
                             </div>
                         ) : (
-                            <div
-                                className="fade-in"
-                                style={{
-                                    borderTop: "1px solid var(--swiss-gray-200)",
-                                    paddingTop: "32px",
-                                }}
-                            >
-                                <p
-                                    style={{
-                                        fontSize: "0.75rem",
-                                        fontWeight: 700,
-                                        textTransform: "uppercase",
-                                        letterSpacing: "0.15em",
-                                        color: "var(--swiss-success)",
-                                        marginBottom: "12px",
-                                    }}
-                                >
-                                    Vote Submitted
+                            <div className="fade-in" style={{ borderTop: "1px solid var(--swiss-gray-200)", paddingTop: "32px" }}>
+                                <p style={{ fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.15em", color: "var(--swiss-success)", marginBottom: "12px" }}>
+                                    {skipped ? "Vote Skipped" : "Vote Submitted"}
                                 </p>
                                 <p style={{ color: "var(--swiss-gray-600)" }}>
-                                    Waiting for the Game Master to reveal results…
+                                    {skipped
+                                        ? "Your skip has been recorded. It won't affect the average score."
+                                        : "Waiting for the Game Master to reveal results…"}
                                 </p>
-                                <p className="text-secondary" style={{ marginTop: "8px" }}>
-                                    You can still change your vote by scrolling up.
-                                </p>
-                                <button
-                                    className="btn btn-secondary"
-                                    style={{ marginTop: "16px" }}
-                                    onClick={() => setSubmitted(false)}
-                                >
-                                    Change Vote
-                                </button>
+                                {!skipped && (
+                                    <>
+                                        <p className="text-secondary" style={{ marginTop: "8px" }}>
+                                            You can still change your vote by scrolling up.
+                                        </p>
+                                        <button className="btn btn-secondary" style={{ marginTop: "16px" }} onClick={() => setSubmitted(false)}>
+                                            Change Vote
+                                        </button>
+                                    </>
+                                )}
                             </div>
                         )}
                     </div>
@@ -211,12 +187,10 @@ export function VotingPage() {
                 {/* Revealed phase */}
                 {phase === "revealed" && currentProject && latestResult && (
                     <div className="fade-in">
-                        <ProjectCard
-                            project={currentProject}
-                            index={session?.project_index}
-                        />
+                        <ProjectCard project={currentProject} index={session?.project_index} />
                         <ResultsPanel result={latestResult} />
-                        <p style={{ color: "var(--swiss-gray-600)" }}>
+                        {heatmapData && heatmapData.length > 0 && <HeatmapTable votes={heatmapData} />}
+                        <p style={{ color: "var(--swiss-gray-600)", marginTop: "24px" }}>
                             Waiting for the Game Master to continue…
                         </p>
                     </div>
@@ -234,76 +208,51 @@ export function VotingPage() {
                                 </p>
                                 <h1 style={{ fontSize: "2.5rem", marginBottom: 0 }}>All projects scored!</h1>
                             </div>
-                            <button
-                                onClick={() => window.print()}
-                                className="btn btn-secondary"
-                                style={{ fontSize: "0.75rem", whiteSpace: "nowrap" }}
-                            >
+                            <button onClick={() => window.print()} className="btn btn-secondary" style={{ fontSize: "0.75rem", whiteSpace: "nowrap" }}>
                                 Export PDF
                             </button>
                         </div>
-                        {allResults.length > 0 && (
-                            <LeaderboardTable results={allResults} />
-                        )}
+                        {allResults.length > 0 && <LeaderboardTable results={allResults} />}
                         <p className="no-print" style={{ color: "var(--swiss-gray-600)", marginTop: "24px" }}>
                             Waiting for the Game Master to open the discussion round…
                         </p>
                     </div>
                 )}
 
+                {/* Discussion phase */}
+                {phase === "discussion" && (
+                    <div className="fade-in">
+                        <span className="print-title">Product Backlog Prioritization — Final Priority Order</span>
+                        <span className="print-subtitle">Generated {new Date().toLocaleDateString()}</span>
+                        <div className="no-print" style={{ marginBottom: "32px" }}>
+                            <p style={{ fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.15em", color: "var(--swiss-red)", marginBottom: "8px" }}>
+                                Discussion Round
+                            </p>
+                            <h1 style={{ fontSize: "2.5rem", marginBottom: "8px" }}>Priority Board</h1>
+                            <p style={{ color: "var(--swiss-gray-600)", marginBottom: 0 }}>
+                                The Game Master is finalising the priority order.
+                            </p>
+                        </div>
+                        <DiscussionBoard results={discussionResults} isGm={false} />
+                    </div>
+                )}
+
                 {/* Feedback phase */}
                 {phase === "feedback" && (
                     <div className="fade-in">
-                        <p
-                            style={{
-                                fontSize: "0.75rem",
-                                fontWeight: 700,
-                                textTransform: "uppercase",
-                                letterSpacing: "0.15em",
-                                color: "var(--swiss-red)",
-                                marginBottom: "16px",
-                            }}
-                        >
+                        <p style={{ fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.15em", color: "var(--swiss-red)", marginBottom: "16px" }}>
                             Feedback
                         </p>
-                        <h1 style={{ fontSize: "2.5rem", marginBottom: "8px" }}>
-                            How was the session?
-                        </h1>
+                        <h1 style={{ fontSize: "2.5rem", marginBottom: "8px" }}>How was the session?</h1>
                         <p style={{ color: "var(--swiss-gray-600)", marginBottom: "40px" }}>
                             Your feedback is anonymous and helps us improve the process.
                         </p>
                         <FeedbackForm onSubmit={submitFeedback} />
                     </div>
                 )}
-
-                {/* Discussion phase */}
-                {phase === "discussion" && (
-                    <div className="fade-in">
-                        <p
-                            style={{
-                                fontSize: "0.75rem",
-                                fontWeight: 700,
-                                textTransform: "uppercase",
-                                letterSpacing: "0.15em",
-                                color: "var(--swiss-red)",
-                                marginBottom: "16px",
-                            }}
-                        >
-                            Discussion Round
-                        </p>
-                        <h1 style={{ fontSize: "2.5rem", marginBottom: "8px" }}>
-                            Priority Board
-                        </h1>
-                        <p style={{ color: "var(--swiss-gray-600)", marginBottom: "40px" }}>
-                            The Game Master is finalising the priority order.
-                        </p>
-                        <DiscussionBoard
-                            results={discussionResults}
-                            isGm={false}
-                        />
-                    </div>
-                )}
             </div>
+
+            <PageFooter />
         </div>
     );
 }

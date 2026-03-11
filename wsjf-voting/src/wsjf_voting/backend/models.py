@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -18,9 +18,10 @@ class Project(BaseModel):
 class Vote(BaseModel):
     project_id: int
     user_id: str
-    business_value: int = Field(ge=1, le=10)
-    time_criticality: int = Field(ge=1, le=10)
-    risk_reduction: int = Field(ge=1, le=10)
+    business_value: int | None = None
+    time_criticality: int | None = None
+    risk_reduction: int | None = None
+    skipped: bool = False
 
 
 class ProjectResult(BaseModel):
@@ -30,12 +31,21 @@ class ProjectResult(BaseModel):
     avg_risk_reduction: float
     job_size: int          # set by GM before reveal
     wsjf_score: float      # (BV + TC + RR) / job_size
+    comment: str = ""      # optional GM note during discussion
 
 
 class FeedbackEntry(BaseModel):
     rating: int = Field(ge=1, le=5)
     what_worked: str
     what_to_improve: str
+
+
+class ParticipantVoteData(BaseModel):
+    participant_idx: int          # anonymous 1-based index
+    business_value: Optional[int]
+    time_criticality: Optional[int]
+    risk_reduction: Optional[int]
+    skipped: bool
 
 
 # ---------------------------------------------------------------------------
@@ -125,6 +135,36 @@ class FeedbackCountMsg(BaseModel):
     total: int
 
 
+class NewFeedbackMsg(BaseModel):
+    """Sent only to the GM immediately after a participant submits feedback."""
+    type: Literal["new_feedback"] = "new_feedback"
+    submitted: int
+    total: int
+    rating: int
+    what_worked: str
+    what_to_improve: str
+
+
+class HeatmapMsg(BaseModel):
+    """Broadcast to all on reveal — anonymous per-participant vote breakdown."""
+    type: Literal["heatmap"] = "heatmap"
+    project_id: int
+    votes: list[ParticipantVoteData]
+
+
+class VoteOverriddenMsg(BaseModel):
+    """Broadcast when GM overrides vote averages during discussion."""
+    type: Literal["vote_overridden"] = "vote_overridden"
+    result: ProjectResult
+
+
+class CommentSetMsg(BaseModel):
+    """Broadcast when GM sets a comment on a project during discussion."""
+    type: Literal["comment_set"] = "comment_set"
+    project_id: int
+    comment: str
+
+
 class ErrorMsg(BaseModel):
     type: Literal["error"] = "error"
     detail: str
@@ -149,7 +189,7 @@ class SetJobSizeMsg(BaseModel):
     type: Literal["set_job_size"] = "set_job_size"
     gm_token: str
     project_id: int
-    job_size: int = Field(ge=1, le=10)
+    job_size: int = Field(ge=1, le=8)
 
 
 class StartDiscussionMsg(BaseModel):
@@ -161,6 +201,25 @@ class ReorderMsg(BaseModel):
     type: Literal["reorder"] = "reorder"
     gm_token: str
     project_ids: list[int]
+
+
+class OverrideVotesMsg(BaseModel):
+    """GM overrides averaged vote values for a project during discussion."""
+    type: Literal["override_votes"] = "override_votes"
+    gm_token: str
+    project_id: int
+    avg_business_value: float
+    avg_time_criticality: float
+    avg_risk_reduction: float
+    job_size: int = Field(ge=1, le=8)
+
+
+class SetCommentMsg(BaseModel):
+    """GM adds a note/comment to a project during discussion."""
+    type: Literal["set_comment"] = "set_comment"
+    gm_token: str
+    project_id: int
+    comment: str
 
 
 class StartFeedbackMsg(BaseModel):
@@ -178,9 +237,10 @@ class SubmitFeedbackMsg(BaseModel):
 class VoteMsg(BaseModel):
     type: Literal["vote"] = "vote"
     project_id: int
-    business_value: int = Field(ge=1, le=10)
-    time_criticality: int = Field(ge=1, le=10)
-    risk_reduction: int = Field(ge=1, le=10)
+    business_value: int | None = None
+    time_criticality: int | None = None
+    risk_reduction: int | None = None
+    skipped: bool = False
 
 
 # ---------------------------------------------------------------------------

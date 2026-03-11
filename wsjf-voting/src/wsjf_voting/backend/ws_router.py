@@ -8,14 +8,18 @@ from fastapi.exceptions import HTTPException
 from .core.connection_manager import ConnectionManager
 from .core.session_store import SessionStore
 from .models import (
+    CommentSetMsg,
     DiscussionStartedMsg,
     ErrorMsg,
     FeedbackCountMsg,
     FeedbackEntry,
     FeedbackStartedMsg,
+    HeatmapMsg,
     JobSizeSetMsg,
+    NewFeedbackMsg,
     NextProjectMsg,
     OrderChangedMsg,
+    OverrideVotesMsg,
     ParticipantLeftMsg,
     ProjectChangedMsg,
     ReorderMsg,
@@ -23,6 +27,7 @@ from .models import (
     RevealMsg,
     SessionCompleteMsg,
     SessionStateMsg,
+    SetCommentMsg,
     SetJobSizeMsg,
     StartDiscussionMsg,
     StartFeedbackMsg,
@@ -30,6 +35,7 @@ from .models import (
     Vote,
     VoteCountMsg,
     VoteMsg,
+    VoteOverriddenMsg,
 )
 
 ws_router = APIRouter()
@@ -51,32 +57,25 @@ async def websocket_endpoint(
       name=<display name>
       token=<gm_token>   (required for GM; ignored for participants)
     """
-    # Resolve singletons from app.state directly
-    # (WebSocket handlers cannot use FastAPI Depends for app.state objects)
     app = websocket.app
     store: SessionStore = app.state.session_store
     manager: ConnectionManager = app.state.connection_manager
 
-    # Validate session exists before accepting the connection
     try:
         session = store.get_session(session_id)
     except HTTPException:
         await websocket.close(code=4404, reason="Session not found")
         return
 
-    # Gate GM connections behind the token
     if role == "gm" and session.gm_token != token:
         await websocket.close(code=4403, reason="Invalid GM token")
         return
 
-    # Accept and register
     client_id = await manager.connect(websocket, session_id, role)
 
-    # Track participant headcount (GMs are not counted)
     if role == "participant":
         store.increment_participants(session_id)
 
-    # Sync late joiners immediately with current state
     await manager.send_to_client(
         session_id,
         client_id,
@@ -126,6 +125,10 @@ async def websocket_endpoint(
                     await manager.send_to_client(
                         session_id, client_id, ErrorMsg(detail=exc.detail)
                     )
+                except Exception as exc:
+                    await manager.send_to_client(
+                        session_id, client_id, ErrorMsg(detail=f"Internal error: {exc}")
+                    )
 
             elif msg_type == "reveal":
                 try:
@@ -136,9 +139,22 @@ async def websocket_endpoint(
                         session_id,
                         ResultsRevealedMsg(result=result),
                     )
+                    # Broadcast heatmap to everyone (anonymous participant indices)
+                    try:
+                        heatmap_votes = store.get_heatmap(session_id, result.project.id)
+                        await manager.broadcast(
+                            session_id,
+                            HeatmapMsg(project_id=result.project.id, votes=heatmap_votes),
+                        )
+                    except Exception:
+                        pass  # heatmap is non-critical; don't crash the reveal
                 except HTTPException as exc:
                     await manager.send_to_client(
                         session_id, client_id, ErrorMsg(detail=exc.detail)
+                    )
+                except Exception as exc:
+                    await manager.send_to_client(
+                        session_id, client_id, ErrorMsg(detail=f"Internal error: {exc}")
                     )
 
             elif msg_type == "set_job_size":
@@ -154,6 +170,10 @@ async def websocket_endpoint(
                     await manager.send_to_client(
                         session_id, client_id, ErrorMsg(detail=exc.detail)
                     )
+                except Exception as exc:
+                    await manager.send_to_client(
+                        session_id, client_id, ErrorMsg(detail=f"Internal error: {exc}")
+                    )
 
             elif msg_type == "start_discussion":
                 try:
@@ -167,6 +187,10 @@ async def websocket_endpoint(
                 except HTTPException as exc:
                     await manager.send_to_client(
                         session_id, client_id, ErrorMsg(detail=exc.detail)
+                    )
+                except Exception as exc:
+                    await manager.send_to_client(
+                        session_id, client_id, ErrorMsg(detail=f"Internal error: {exc}")
                     )
 
             elif msg_type == "reorder":
@@ -182,6 +206,53 @@ async def websocket_endpoint(
                     await manager.send_to_client(
                         session_id, client_id, ErrorMsg(detail=exc.detail)
                     )
+                except Exception as exc:
+                    await manager.send_to_client(
+                        session_id, client_id, ErrorMsg(detail=f"Internal error: {exc}")
+                    )
+
+            elif msg_type == "override_votes":
+                try:
+                    msg_ov = OverrideVotesMsg(**data)
+                    store.verify_gm_token(session_id, msg_ov.gm_token)
+                    updated_result = store.override_result(
+                        session_id,
+                        msg_ov.project_id,
+                        msg_ov.avg_business_value,
+                        msg_ov.avg_time_criticality,
+                        msg_ov.avg_risk_reduction,
+                        msg_ov.job_size,
+                    )
+                    await manager.broadcast(
+                        session_id,
+                        VoteOverriddenMsg(result=updated_result),
+                    )
+                except HTTPException as exc:
+                    await manager.send_to_client(
+                        session_id, client_id, ErrorMsg(detail=exc.detail)
+                    )
+                except Exception as exc:
+                    await manager.send_to_client(
+                        session_id, client_id, ErrorMsg(detail=f"Internal error: {exc}")
+                    )
+
+            elif msg_type == "set_comment":
+                try:
+                    msg_sc = SetCommentMsg(**data)
+                    store.verify_gm_token(session_id, msg_sc.gm_token)
+                    store.set_comment(session_id, msg_sc.project_id, msg_sc.comment)
+                    await manager.broadcast(
+                        session_id,
+                        CommentSetMsg(project_id=msg_sc.project_id, comment=msg_sc.comment),
+                    )
+                except HTTPException as exc:
+                    await manager.send_to_client(
+                        session_id, client_id, ErrorMsg(detail=exc.detail)
+                    )
+                except Exception as exc:
+                    await manager.send_to_client(
+                        session_id, client_id, ErrorMsg(detail=f"Internal error: {exc}")
+                    )
 
             elif msg_type == "start_feedback":
                 try:
@@ -193,6 +264,10 @@ async def websocket_endpoint(
                     await manager.send_to_client(
                         session_id, client_id, ErrorMsg(detail=exc.detail)
                     )
+                except Exception as exc:
+                    await manager.send_to_client(
+                        session_id, client_id, ErrorMsg(detail=f"Internal error: {exc}")
+                    )
 
             # ── Participant actions ──────────────────────────────────────
 
@@ -201,14 +276,14 @@ async def websocket_endpoint(
                     vote_msg = VoteMsg(**data)
                     vote = Vote(
                         project_id=vote_msg.project_id,
-                        user_id=client_id,  # server-assigned anonymous ID
+                        user_id=client_id,
                         business_value=vote_msg.business_value,
                         time_criticality=vote_msg.time_criticality,
                         risk_reduction=vote_msg.risk_reduction,
+                        skipped=vote_msg.skipped,
                     )
                     votes_cast = store.submit_vote(session_id, vote)
                     total = manager.participant_count(session_id)
-                    # Only the GM sees running vote counts
                     await manager.send_to_gm(
                         session_id,
                         VoteCountMsg(cast=votes_cast, total=total),
@@ -216,6 +291,10 @@ async def websocket_endpoint(
                 except HTTPException as exc:
                     await manager.send_to_client(
                         session_id, client_id, ErrorMsg(detail=exc.detail)
+                    )
+                except Exception as exc:
+                    await manager.send_to_client(
+                        session_id, client_id, ErrorMsg(detail=f"Internal error: {exc}")
                     )
 
             elif msg_type == "submit_feedback":
@@ -228,13 +307,24 @@ async def websocket_endpoint(
                     )
                     count = store.submit_feedback(session_id, client_id, entry)
                     total = manager.participant_count(session_id)
+                    # Send count + full entry to GM only (anonymous)
                     await manager.send_to_gm(
                         session_id,
-                        FeedbackCountMsg(submitted=count, total=total),
+                        NewFeedbackMsg(
+                            submitted=count,
+                            total=total,
+                            rating=entry.rating,
+                            what_worked=entry.what_worked,
+                            what_to_improve=entry.what_to_improve,
+                        ),
                     )
                 except HTTPException as exc:
                     await manager.send_to_client(
                         session_id, client_id, ErrorMsg(detail=exc.detail)
+                    )
+                except Exception as exc:
+                    await manager.send_to_client(
+                        session_id, client_id, ErrorMsg(detail=f"Internal error: {exc}")
                     )
 
             else:

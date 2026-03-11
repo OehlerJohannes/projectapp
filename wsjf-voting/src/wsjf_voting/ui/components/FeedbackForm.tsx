@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SwissLogo } from "@/components/SwissLogo";
 
 interface FeedbackFormProps {
     onSubmit: (rating: number, whatWorked: string, whatToImprove: string) => void;
@@ -19,6 +20,9 @@ export function FeedbackForm({ onSubmit }: FeedbackFormProps) {
     if (submitted) {
         return (
             <div className="fade-in" style={{ textAlign: "center", paddingTop: "40px" }}>
+                <div style={{ marginBottom: "24px" }}>
+                    <SwissLogo size={36} />
+                </div>
                 <p
                     style={{
                         fontSize: "0.75rem",
@@ -41,6 +45,10 @@ export function FeedbackForm({ onSubmit }: FeedbackFormProps) {
 
     return (
         <div>
+            <div style={{ marginBottom: "28px" }}>
+                <SwissLogo size={36} />
+            </div>
+
             {/* Rating */}
             <div style={{ marginBottom: "32px" }}>
                 <p

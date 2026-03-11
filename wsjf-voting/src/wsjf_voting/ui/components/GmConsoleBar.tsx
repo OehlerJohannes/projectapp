@@ -11,6 +11,7 @@ interface GmConsoleBarProps {
     hasMoreProjects: boolean;
     canReveal: boolean;
     feedbackSubmitted?: number;
+    allVotesIn?: boolean;
 }
 
 export function GmConsoleBar({
@@ -24,6 +25,7 @@ export function GmConsoleBar({
     hasMoreProjects,
     canReveal,
     feedbackSubmitted = 0,
+    allVotesIn = false,
 }: GmConsoleBarProps) {
     return (
         <div
@@ -42,7 +44,7 @@ export function GmConsoleBar({
                 zIndex: 100,
             }}
         >
-            {/* Counter — votes during voting, feedback count during feedback */}
+            {/* Counter */}
             <div style={{ display: "flex", alignItems: "baseline", gap: "8px" }}>
                 <span
                     style={{
@@ -69,6 +71,21 @@ export function GmConsoleBar({
                 >
                     {phase === "feedback" ? "Feedback" : "Voted"}
                 </span>
+                {/* Green light when all votes are in */}
+                {phase === "voting" && allVotesIn && (
+                    <span
+                        style={{
+                            width: "12px",
+                            height: "12px",
+                            borderRadius: "50%",
+                            background: "#22c55e",
+                            display: "inline-block",
+                            marginLeft: "8px",
+                            boxShadow: "0 0 6px #22c55e",
+                        }}
+                        title="All votes submitted — ready to reveal"
+                    />
+                )}
             </div>
 
             {/* Action buttons */}
@@ -85,29 +102,17 @@ export function GmConsoleBar({
                     </button>
                 )}
                 {(phase === "waiting" || phase === "revealed") && hasMoreProjects && (
-                    <button
-                        onClick={onNext}
-                        className="btn btn-primary"
-                        style={{ fontSize: "0.8rem" }}
-                    >
+                    <button onClick={onNext} className="btn btn-primary" style={{ fontSize: "0.8rem" }}>
                         {phase === "waiting" ? "Start Session" : "Next Project →"}
                     </button>
                 )}
                 {phase === "revealed" && !hasMoreProjects && (
-                    <button
-                        onClick={onNext}
-                        className="btn btn-primary"
-                        style={{ fontSize: "0.8rem" }}
-                    >
+                    <button onClick={onNext} className="btn btn-primary" style={{ fontSize: "0.8rem" }}>
                         Finish Session
                     </button>
                 )}
                 {phase === "complete" && (
-                    <button
-                        onClick={onStartDiscussion}
-                        className="btn btn-primary"
-                        style={{ fontSize: "0.8rem" }}
-                    >
+                    <button onClick={onStartDiscussion} className="btn btn-primary" style={{ fontSize: "0.8rem" }}>
                         Open Discussion Round →
                     </button>
                 )}

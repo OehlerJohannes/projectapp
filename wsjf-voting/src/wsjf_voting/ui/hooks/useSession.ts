@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from "react";
+import type { ParticipantVoteData } from "@/components/HeatmapTable";
 
 // ---------------------------------------------------------------------------
 // Types (mirror the backend models)
@@ -17,6 +18,7 @@ export interface ProjectResult {
     avg_risk_reduction: number;
     job_size: number;
     wsjf_score: number;
+    comment: string;
 }
 
 export type SessionPhase = "waiting" | "voting" | "revealed" | "complete" | "discussion" | "feedback";
@@ -48,6 +50,12 @@ export interface VoteCount {
     total: number;
 }
 
+export interface FeedbackEntry {
+    rating: number;
+    what_worked: string;
+    what_to_improve: string;
+}
+
 // ---------------------------------------------------------------------------
 // Hook
 // ---------------------------------------------------------------------------
@@ -69,6 +77,8 @@ export function useSession(
     const [discussionResults, setDiscussionResults] = useState<ProjectResult[]>([]);
     const [currentJobSize, setCurrentJobSize] = useState<number>(0);
     const [feedbackCount, setFeedbackCount] = useState<{ submitted: number; total: number }>({ submitted: 0, total: 0 });
+    const [feedbackEntries, setFeedbackEntries] = useState<FeedbackEntry[]>([]);
+    const [heatmapData, setHeatmapData] = useState<ParticipantVoteData[] | null>(null);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
@@ -117,7 +127,7 @@ export function useSession(
                     setLatestResult(null);
                     setVoteCount({ cast: 0, total: 0 });
                     setCurrentJobSize(0);
-                    // Keep session.project_index in sync so ProjectCard shows the right number
+                    setHeatmapData(null);
                     setSession((prev) =>
                         prev ? { ...prev, project_index: msg.project_index as number, phase: msg.phase as SessionPhase } : prev,
                     );
@@ -139,6 +149,10 @@ export function useSession(
                     setLatestResult(r);
                     setPhase("revealed");
                     setAllResults((prev) => [...prev, r]);
+                    break;
+                }
+                case "heatmap": {
+                    setHeatmapData(msg.votes as ParticipantVoteData[]);
                     break;
                 }
                 case "vote_count": {
@@ -164,12 +178,43 @@ export function useSession(
                     setPhase("discussion");
                     break;
                 }
+                case "vote_overridden": {
+                    const updated = msg.result as ProjectResult;
+                    setAllResults((prev) =>
+                        prev.map((r) => (r.project.id === updated.project.id ? updated : r)),
+                    );
+                    setDiscussionResults((prev) =>
+                        prev.map((r) => (r.project.id === updated.project.id ? updated : r)),
+                    );
+                    break;
+                }
+                case "comment_set": {
+                    const pid = msg.project_id as number;
+                    const comment = msg.comment as string;
+                    const patchResult = (r: ProjectResult) =>
+                        r.project.id === pid ? { ...r, comment } : r;
+                    setAllResults((prev) => prev.map(patchResult));
+                    setDiscussionResults((prev) => prev.map(patchResult));
+                    break;
+                }
                 case "feedback_started": {
                     setPhase("feedback");
                     break;
                 }
                 case "feedback_count": {
                     setFeedbackCount({ submitted: msg.submitted as number, total: msg.total as number });
+                    break;
+                }
+                case "new_feedback": {
+                    setFeedbackCount({ submitted: msg.submitted as number, total: msg.total as number });
+                    setFeedbackEntries((prev) => [
+                        ...prev,
+                        {
+                            rating: msg.rating as number,
+                            what_worked: msg.what_worked as string,
+                            what_to_improve: msg.what_to_improve as string,
+                        },
+                    ]);
                     break;
                 }
                 case "error": {
@@ -193,6 +238,11 @@ export function useSession(
 
     const sendVote = useCallback(
         (vote: VotePayload) => send({ type: "vote", ...vote }),
+        [send],
+    );
+
+    const skipVote = useCallback(
+        (projectId: number) => send({ type: "vote", project_id: projectId, skipped: true }),
         [send],
     );
 
@@ -222,6 +272,26 @@ export function useSession(
         [send, gmToken],
     );
 
+    const overrideVotes = useCallback(
+        (projectId: number, bv: number, tc: number, rr: number, js: number) =>
+            send({
+                type: "override_votes",
+                gm_token: gmToken,
+                project_id: projectId,
+                avg_business_value: bv,
+                avg_time_criticality: tc,
+                avg_risk_reduction: rr,
+                job_size: js,
+            }),
+        [send, gmToken],
+    );
+
+    const setComment = useCallback(
+        (projectId: number, comment: string) =>
+            send({ type: "set_comment", gm_token: gmToken, project_id: projectId, comment }),
+        [send, gmToken],
+    );
+
     const startFeedback = useCallback(
         () => send({ type: "start_feedback", gm_token: gmToken }),
         [send, gmToken],
@@ -243,15 +313,20 @@ export function useSession(
         discussionResults,
         currentJobSize,
         voteCount,
+        heatmapData,
         error,
         sendVote,
+        skipVote,
         nextProject,
         reveal,
         setJobSize,
         startDiscussion,
         reorderDiscussion,
+        overrideVotes,
+        setComment,
         startFeedback,
         submitFeedback,
         feedbackCount,
+        feedbackEntries,
     };
 }

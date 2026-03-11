@@ -8,11 +8,11 @@ from typing import Annotated, AsyncGenerator, TypeAlias
 
 from fastapi import FastAPI, HTTPException, Request
 
-from ..models import FeedbackEntry, Project, ProjectResult, SessionPhase, SessionState, Vote
+from ..models import FeedbackEntry, ParticipantVoteData, Project, ProjectResult, SessionPhase, SessionState, Vote
 from ._base import LifespanDependency
 
 # ---------------------------------------------------------------------------
-# Seed data — 12 projects from the Orbis Platform backlog
+# Seed data — 9 projects from the Orbis Platform backlog
 # ---------------------------------------------------------------------------
 
 SEED_PROJECTS: list[Project] = [
@@ -163,7 +163,7 @@ class SessionStore:
     def reveal_results(self, session_id: str) -> tuple[SessionState, ProjectResult]:
         """
         VOTING → REVEALED.
-        Calculates arithmetic mean per metric and WSJF score.
+        Calculates arithmetic mean per metric (excluding skipped votes) and WSJF score.
         """
         session = self.get_session(session_id)
         if session.phase != "voting":
@@ -177,17 +177,20 @@ class SessionStore:
         project = next(
             p for p in session.projects if p.id == session.current_project_id
         )
-        session_votes = [
+        all_session_votes = [
             v
             for (pid, _), v in self.votes[session_id].items()
             if pid == session.current_project_id
         ]
 
-        if session_votes:
-            n = len(session_votes)
-            avg_bv = sum(v.business_value for v in session_votes) / n
-            avg_tc = sum(v.time_criticality for v in session_votes) / n
-            avg_rr = sum(v.risk_reduction for v in session_votes) / n
+        # Exclude skipped votes from average calculation
+        actual_votes = [v for v in all_session_votes if not v.skipped]
+
+        if actual_votes:
+            n = len(actual_votes)
+            avg_bv = sum(v.business_value for v in actual_votes) / n  # type: ignore[misc]
+            avg_tc = sum(v.time_criticality for v in actual_votes) / n  # type: ignore[misc]
+            avg_rr = sum(v.risk_reduction for v in actual_votes) / n  # type: ignore[misc]
         else:
             avg_bv = avg_tc = avg_rr = 0.0
 
@@ -225,8 +228,8 @@ class SessionStore:
 
     def submit_vote(self, session_id: str, vote: Vote) -> int:
         """
-        Upsert a vote. Returns the updated votes_cast count.
-        Participants may change their vote before reveal.
+        Upsert a vote. Skipped votes are stored but excluded from averages.
+        Returns the updated votes_cast count.
         """
         session = self.get_session(session_id)
         if session.phase != "voting":
@@ -245,6 +248,29 @@ class SessionStore:
             session.votes_cast += 1
 
         return session.votes_cast
+
+    # -- Heatmap data -------------------------------------------------------
+
+    def get_heatmap(self, session_id: str, project_id: int) -> list[ParticipantVoteData]:
+        """Return anonymous per-participant vote data for a project."""
+        session_votes = {
+            uid: v
+            for (pid, uid), v in self.votes[session_id].items()
+            if pid == project_id
+        }
+        sorted_users = sorted(session_votes.keys())
+        return [
+            ParticipantVoteData(
+                participant_idx=idx,
+                business_value=v.business_value,
+                time_criticality=v.time_criticality,
+                risk_reduction=v.risk_reduction,
+                skipped=v.skipped,
+            )
+            for idx, (_, v) in enumerate(
+                ((uid, session_votes[uid]) for uid in sorted_users), start=1
+            )
+        ]
 
     # -- Discussion round --------------------------------------------------
 
@@ -265,20 +291,53 @@ class SessionStore:
         return session, ordered
 
     def reorder_discussion(self, session_id: str, project_ids: list[int]) -> list[ProjectResult]:
-        """
-        Update discussion order. Returns the new ordered result list.
-        """
+        """Update discussion order. Returns the new ordered result list."""
         session = self.get_session(session_id)
         if session.phase != "discussion":
             raise HTTPException(
                 status_code=409,
-                detail=f"Cannot reorder outside of discussion phase",
+                detail="Cannot reorder outside of discussion phase",
             )
         result_map = {r.project.id: r for r in session.results}
         if set(project_ids) != set(result_map.keys()):
             raise HTTPException(status_code=400, detail="project_ids must contain all scored projects")
         session.discussion_order = project_ids
         return [result_map[pid] for pid in project_ids]
+
+    def override_result(
+        self,
+        session_id: str,
+        project_id: int,
+        avg_bv: float,
+        avg_tc: float,
+        avg_rr: float,
+        job_size: int,
+    ) -> ProjectResult:
+        """GM overrides vote averages and job size for a project during discussion."""
+        session = self.get_session(session_id)
+        if session.phase != "discussion":
+            raise HTTPException(
+                status_code=409,
+                detail="Can only override votes during discussion phase",
+            )
+        result = next((r for r in session.results if r.project.id == project_id), None)
+        if result is None:
+            raise HTTPException(status_code=404, detail=f"No result for project {project_id}")
+
+        result.avg_business_value = round(avg_bv, 2)
+        result.avg_time_criticality = round(avg_tc, 2)
+        result.avg_risk_reduction = round(avg_rr, 2)
+        result.job_size = job_size
+        session.project_job_sizes[project_id] = job_size
+        result.wsjf_score = round((avg_bv + avg_tc + avg_rr) / job_size, 2)
+        return result
+
+    def set_comment(self, session_id: str, project_id: int, comment: str) -> None:
+        """GM sets a comment/note on a project during discussion."""
+        session = self.get_session(session_id)
+        result = next((r for r in session.results if r.project.id == project_id), None)
+        if result is not None:
+            result.comment = comment
 
     # -- Feedback phase ----------------------------------------------------
 

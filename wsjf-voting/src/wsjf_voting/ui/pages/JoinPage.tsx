@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
+import { SwissLogo } from "@/components/SwissLogo";
+import { PageFooter } from "@/components/PageFooter";
 
 export function JoinPage() {
     const navigate = useNavigate();
@@ -49,16 +51,19 @@ export function JoinPage() {
             }}
         >
             <nav className="swiss-nav" style={{ padding: "0 40px" }}>
-                <span
-                    style={{
-                        fontWeight: 700,
-                        fontSize: "1rem",
-                        letterSpacing: "0.1em",
-                        textTransform: "uppercase",
-                    }}
-                >
-                    Product Backlog Prioritization
-                </span>
+                <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
+                    <SwissLogo size={32} />
+                    <span
+                        style={{
+                            fontWeight: 700,
+                            fontSize: "1rem",
+                            letterSpacing: "0.1em",
+                            textTransform: "uppercase",
+                        }}
+                    >
+                        Product Backlog Prioritization
+                    </span>
+                </div>
                 <span className="text-secondary">Join Session</span>
             </nav>
 
@@ -68,13 +73,22 @@ export function JoinPage() {
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    padding: "80px 40px",
+                    padding: "60px 40px",
                 }}
             >
-                <div style={{ maxWidth: "400px", width: "100%" }}>
-                    <h1 style={{ fontSize: "2rem", marginBottom: "32px" }}>
-                        Join a session
+                <div style={{ maxWidth: "420px", width: "100%" }}>
+                    {/* Logo */}
+                    <div style={{ marginBottom: "32px" }}>
+                        <SwissLogo size={44} />
+                    </div>
+
+                    {/* Welcome title */}
+                    <h1 style={{ fontSize: "1.5rem", fontWeight: 700, lineHeight: 1.2, marginBottom: "8px", color: "var(--swiss-black)" }}>
+                        Welcome to the OCC Product Portfolio
                     </h1>
+                    <h2 style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--swiss-red)", marginBottom: "32px", letterSpacing: "-0.01em" }}>
+                        Voting &amp; Prioritization Meeting
+                    </h2>
 
                     <form onSubmit={handleJoin}>
                         <div className="input-group">
@@ -134,6 +148,8 @@ export function JoinPage() {
                     </form>
                 </div>
             </div>
+
+            <PageFooter />
         </div>
     );
 }

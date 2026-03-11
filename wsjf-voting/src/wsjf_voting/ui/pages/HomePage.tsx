@@ -1,4 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
+import { PageFooter } from "@/components/PageFooter";
+import { SwissLogo } from "@/components/SwissLogo";
 
 export function HomePage() {
     const navigate = useNavigate();
@@ -14,16 +16,19 @@ export function HomePage() {
         >
             {/* Nav */}
             <nav className="swiss-nav" style={{ padding: "0 40px" }}>
-                <span
-                    style={{
-                        fontWeight: 700,
-                        fontSize: "1rem",
-                        letterSpacing: "0.1em",
-                        textTransform: "uppercase",
-                    }}
-                >
-                    Product Backlog Prioritization
-                </span>
+                <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
+                    <SwissLogo size={32} />
+                    <span
+                        style={{
+                            fontWeight: 700,
+                            fontSize: "1rem",
+                            letterSpacing: "0.1em",
+                            textTransform: "uppercase",
+                        }}
+                    >
+                        Product Backlog Prioritization
+                    </span>
+                </div>
                 <span className="text-secondary">Collaborative Prioritization</span>
             </nav>
 
@@ -117,10 +122,10 @@ export function HomePage() {
                 }}
             >
                 {[
-                    { label: "User / Business Value", range: "1 – 10" },
-                    { label: "Time Criticality", range: "1 – 10" },
-                    { label: "Risk Reduction / Opp. Enablement", range: "1 – 10" },
-                    { label: "Job Size (Effort)", range: "1 – 10" },
+                    { label: "User / Business Value", range: "1 – 8" },
+                    { label: "Time Criticality", range: "1 – 8" },
+                    { label: "Risk Reduction / Opp. Enablement", range: "1 – 8" },
+                    { label: "Job Size (Effort)", range: "1 – 8" },
                 ].map((m) => (
                     <div key={m.label} style={{ minWidth: "160px" }}>
                         <p
@@ -178,6 +183,7 @@ export function HomePage() {
                     </p>
                 </div>
             </div>
+            <PageFooter />
         </div>
     );
 }
